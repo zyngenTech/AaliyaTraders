@@ -1,0 +1,40 @@
+<main class="customer-main narrow">
+  <h1>Contact us</h1>
+  <p class="muted">{{ shop.description }}</p>
+
+  <section class="profile-card" style="margin-top:14px;">
+    <div class="profile-row">
+      <i class="bi bi-shop"></i>
+      <div>
+        <small>Store address</small>
+        <p>{{ shop.address || 'Not added yet' }}</p>
+      </div>
+    </div>
+    <div class="profile-row" style="margin-top:14px;">
+      <i class="bi bi-telephone"></i>
+      <div>
+        <small>Phone</small>
+        <p>
+          @if (shop.phone) {
+            <a [href]="'tel:' + shop.phone">{{ shop.phone }}</a>
+          } @else {
+            Not added yet
+          }
+        </p>
+      </div>
+    </div>
+    <div class="profile-row" style="margin-top:14px;">
+      <i class="bi bi-envelope"></i>
+      <div>
+        <small>Email</small>
+        <p>
+          @if (shop.email) {
+            <a [href]="'mailto:' + shop.email">{{ shop.email }}</a>
+          } @else {
+            Not added yet
+          }
+        </p>
+      </div>
+    </div>
+  </section>
+</main>

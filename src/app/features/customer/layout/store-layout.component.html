@@ -1,0 +1,28 @@
+<header class="customer-header">
+  <a routerLink="/" class="brand">
+    <i class="bi bi-bag-heart-fill"></i> Aaliya<span>Traders</span>
+  </a>
+  <div style="display:flex; align-items:center; gap:16px;">
+    @if (user$ | async; as user) {
+      <a routerLink="/account" class="cart-icon greet"
+        ><i class="bi bi-person-circle"></i
+        ><span class="greet-text">Hi, {{ firstName(user) }}</span></a
+      >
+    } @else {
+      <a routerLink="/login" class="cart-icon"><i class="bi bi-person"></i></a>
+    }
+    <a routerLink="/cart" class="cart-icon">
+      <i class="bi bi-cart3"></i><b>{{ cart.count }}</b>
+    </a>
+  </div>
+</header>
+
+<router-outlet />
+
+<nav class="bottom-nav">
+  <a routerLink="/"><i class="bi bi-house"></i>Home</a>
+  <a routerLink="/products"><i class="bi bi-grid"></i>Shop</a>
+  <a [routerLink]="(user$ | async) ? '/account/orders' : '/login'"><i class="bi bi-receipt"></i>Orders</a>
+  <a [routerLink]="(user$ | async) ? '/account' : '/login'"><i class="bi bi-person"></i>Account</a>
+  <a routerLink="/about"><i class="bi bi-info-circle"></i>About</a>
+</nav>

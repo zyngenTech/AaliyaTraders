@@ -1,0 +1,42 @@
+<main class="customer-main narrow">
+  <h1>About us</h1>
+  @if (shop.photoUrl) {
+    <div class="about-photo">
+      <img [src]="shop.photoUrl" [alt]="shop.shopName" />
+    </div>
+  }
+  <h2 style="margin-top:16px;">{{ shop.shopName }}</h2>
+  <p>{{ shop.description }}</p>
+
+  @if (shop.address || shop.phone || shop.email) {
+    <section class="profile-card" style="margin-top:18px;">
+      @if (shop.address) {
+        <div class="profile-row">
+          <i class="bi bi-shop"></i>
+          <div>
+            <small>Store address</small>
+            <p>{{ shop.address }}</p>
+          </div>
+        </div>
+      }
+      @if (shop.phone) {
+        <div class="profile-row" style="margin-top:14px;">
+          <i class="bi bi-telephone"></i>
+          <div>
+            <small>Phone</small>
+            <p><a [href]="'tel:' + shop.phone">{{ shop.phone }}</a></p>
+          </div>
+        </div>
+      }
+      @if (shop.email) {
+        <div class="profile-row" style="margin-top:14px;">
+          <i class="bi bi-envelope"></i>
+          <div>
+            <small>Email</small>
+            <p><a [href]="'mailto:' + shop.email">{{ shop.email }}</a></p>
+          </div>
+        </div>
+      }
+    </section>
+  }
+</main>

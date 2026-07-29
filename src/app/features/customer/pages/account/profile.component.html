@@ -1,0 +1,76 @@
+<main class="customer-main narrow">
+  <h1>My account</h1>
+
+  @if (loading) {
+    <p class="muted">Loading your profile…</p>
+  } @else if (!editing) {
+    <section class="profile-card">
+      <div class="profile-head">
+        <div class="profile-avatar">{{ initials }}</div>
+        <div class="profile-head-info">
+          <b>{{ profileForm.controls.name.value }}</b>
+          <span class="muted">{{ profileForm.controls.email.value }}</span>
+        </div>
+        <button type="button" class="edit-btn" (click)="editProfile()">
+          <i class="bi bi-pencil"></i> Edit
+        </button>
+      </div>
+
+      <div class="profile-rows">
+        <div class="profile-row">
+          <i class="bi bi-telephone"></i>
+          <div>
+            <small>Mobile number</small>
+            <p>{{ profileForm.controls.mobile.value || 'Not added' }}</p>
+          </div>
+        </div>
+        <div class="profile-row">
+          <i class="bi bi-geo-alt"></i>
+          <div>
+            <small>Delivery address</small>
+            <p>{{ addressLine || 'Not added' }}</p>
+            @if (profileForm.controls.landmark.value) {
+              <p class="muted">Landmark: {{ profileForm.controls.landmark.value }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <p class="muted">Save your details once — we'll reuse them at checkout.</p>
+    <form [formGroup]="profileForm" (ngSubmit)="save()" class="form-card">
+      <label>Full name<input formControlName="name" placeholder="Your full name"
+          [class.invalid]="profileForm.controls.name.invalid && profileForm.controls.name.touched" />
+        @if (profileForm.controls.name.invalid && profileForm.controls.name.touched) {
+          <small class="field-error">Full name is required.</small>
+        }
+      </label>
+      <label>Email<input formControlName="email" type="email" /></label>
+      <label>Mobile number<input formControlName="mobile" inputmode="numeric" placeholder="10-digit mobile number"
+          [class.invalid]="profileForm.controls.mobile.invalid && profileForm.controls.mobile.touched" />
+        @if (profileForm.controls.mobile.invalid && profileForm.controls.mobile.touched) {
+          <small class="field-error">
+            {{ profileForm.controls.mobile.errors?.['required'] ? 'Mobile number is required.' : 'Enter a valid 10-digit number starting with 6–9.' }}
+          </small>
+        }
+      </label>
+      <label>Village<input formControlName="village" placeholder="Village name" /></label>
+      <label>House number<input formControlName="houseNumber" placeholder="House or flat number" /></label>
+      <label>Street<input formControlName="street" placeholder="Street / area (optional)" /></label>
+      <label>Landmark<input formControlName="landmark" placeholder="Nearby landmark (optional)" /></label>
+      <div class="form-actions">
+        <button class="primary-btn" type="submit" [disabled]="saving">
+          {{ saving ? 'Saving…' : 'Save profile' }}
+        </button>
+        @if (hasExistingProfile) {
+          <button type="button" class="secondary-btn" (click)="cancelEditProfile()">Cancel</button>
+        }
+      </div>
+    </form>
+  }
+
+  <p class="muted" style="margin-top: 14px;">
+    <a routerLink="/account/orders">View my orders</a>
+  </p>
+  <button class="primary-btn" style="margin-top: 10px; background:#69756d;" (click)="logout()">Sign out</button>
+</main>

@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    match /products/{productId} {
+      allow read: if resource.data.active == true || admin();
+      allow create, update, delete: if admin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if resource.data.active == true || admin();
+      allow create, update, delete: if admin();
+    }
+
+    match /orders/{orderId} {
+      allow create: if request.resource.data.mobile is string
+        && request.resource.data.items is list
+        && request.resource.data.grandTotal >= 0;
+      // Orders are intentionally readable by anyone who has the direct
+      // link/id — this is what powers the guest "check order status" /
+      // order-view page without requiring sign-in (the order id itself
+      // acts as the lookup key). Signed-in owners and admins can always
+      // read too. Only admins may update or delete an order.
+      allow read: if true;
+      allow update, delete: if admin();
+    }
+
+    match /admins/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow write: if admin();
+    }
+
+    // Customer profiles — each customer can read/write only their own
+    // document (its id is always their Firebase Auth uid). Admins get
+    // read-only access too, to power the Customers list — they still
+    // cannot write a customer's profile for them.
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || admin());
+      allow write: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // Daily offers shown on the home page — same pattern as categories:
+    // anyone can read active offers, only admins manage them.
+    match /offers/{offerId} {
+      allow read: if resource.data.active == true || admin();
+      allow create, update, delete: if admin();
+    }
+  }
+}

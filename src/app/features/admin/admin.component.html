@@ -1,0 +1,548 @@
+@if (page === "login") {
+  <main class="login-page">
+    <form [formGroup]="loginForm" (ngSubmit)="login()" class="login-card">
+      <div class="logo">
+        <i class="bi bi-bag-heart-fill"></i>
+        <h1>AaliyaTraders</h1>
+        <p>Admin workspace</p>
+      </div>
+      <label
+        >Email<input
+          type="email"
+          formControlName="email"
+          [class.invalid]="loginForm.controls.email.invalid && loginForm.controls.email.touched"
+          placeholder="admin@example.com" />
+        @if (loginForm.controls.email.invalid && loginForm.controls.email.touched) {
+          <small class="field-error">
+            {{ loginForm.controls.email.errors?.['required'] ? 'Email is required.' : 'Enter a valid email address.' }}
+          </small>
+        }
+      </label>
+      <label
+        >Password<input
+          type="password"
+          formControlName="password"
+          [class.invalid]="loginForm.controls.password.invalid && loginForm.controls.password.touched"
+          placeholder="Your password" />
+        @if (loginForm.controls.password.invalid && loginForm.controls.password.touched) {
+          <small class="field-error">Password is required.</small>
+        }
+      </label>
+      <button>Sign in <i class="bi bi-arrow-right"></i></button
+      ><a routerLink="/">← Back to store</a>
+    </form>
+  </main>
+} @else {
+  <div class="admin-layout">
+    <aside>
+      <a routerLink="/" class="admin-brand">Aaliya<span>Traders</span></a>
+      <p>STORE MANAGEMENT</p>
+      <nav>
+        <a routerLink="/admin/dashboard" routerLinkActive="active"
+          ><i class="bi bi-grid-1x2"></i> Dashboard</a
+        ><a routerLink="/admin/products" routerLinkActive="active"
+          ><i class="bi bi-box-seam"></i> Products</a
+        ><a routerLink="/admin/categories" routerLinkActive="active"
+          ><i class="bi bi-tags"></i> Categories</a
+        ><a routerLink="/admin/orders" routerLinkActive="active"><i class="bi bi-receipt"></i> Orders</a
+        ><a routerLink="/admin/customers" routerLinkActive="active"
+          ><i class="bi bi-people"></i> Customers</a
+        ><a routerLink="/admin/reports" routerLinkActive="active"
+          ><i class="bi bi-bar-chart"></i> Reports</a
+        ><a routerLink="/admin/settings" routerLinkActive="active"><i class="bi bi-gear"></i> Settings</a>
+      </nav>
+      <button (click)="logout()">
+        <i class="bi bi-box-arrow-left"></i> Logout
+      </button>
+    </aside>
+    <main class="admin-main">
+      <header>
+        <div>
+          <p class="kicker">AALIYATRADERS ADMIN</p>
+          <h1>{{ page | titlecase }}</h1>
+        </div>
+        <a routerLink="/" target="_blank" class="visit"
+          >Visit store <i class="bi bi-box-arrow-up-right"></i
+        ></a>
+      </header>
+      @if (page === "dashboard") {
+        <section class="stats">
+          <article>
+            <i class="bi bi-receipt"></i><small>Today's orders</small
+            ><b>{{ orders.length }}</b>
+          </article>
+          <article>
+            <i class="bi bi-currency-rupee"></i><small>Delivered revenue</small
+            ><b>{{ revenue | currency: "INR" : "symbol" : "1.0-0" }}</b>
+          </article>
+          <article>
+            <i class="bi bi-hourglass-split"></i><small>Pending orders</small
+            ><b>{{ pending }}</b>
+          </article>
+          <article>
+            <i class="bi bi-people"></i><small>Customers</small
+            ><b>{{ customers.length }}</b>
+          </article>
+        </section>
+        <section class="panel">
+          <h2>Recent orders</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of orders.slice(0, 6); track order.id) {
+                <tr>
+                  <td>{{ order.orderId }}</td>
+                  <td>{{ order.customerName }}</td>
+                  <td>{{ order.grandTotal | currency: "INR" }}</td>
+                  <td>
+                    <span class="badge">{{ order.status }}</span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">No orders yet.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else if (page === "products") {
+        <div class="two-col">
+          <section class="panel">
+            <h2>{{ editingId ? "Edit product" : "Add product" }}</h2>
+            <form
+              [formGroup]="productForm"
+              (ngSubmit)="saveProduct()"
+              class="admin-form"
+            >
+              <label>Name<input formControlName="name" [class.invalid]="productForm.controls.name.invalid && productForm.controls.name.touched" />
+                @if (productForm.controls.name.invalid && productForm.controls.name.touched) {
+                  <small class="field-error">Product name is required.</small>
+                }
+              </label
+              ><label
+                >Description<textarea formControlName="description"></textarea>
+              </label>
+              <div>
+                <label
+                  >Price<input type="number" formControlName="price" [class.invalid]="productForm.controls.price.invalid && productForm.controls.price.touched" />
+                  @if (productForm.controls.price.invalid && productForm.controls.price.touched) {
+                    <small class="field-error">Enter a price above ₹0.</small>
+                  }
+                </label
+                ><label
+                  >Stock<input type="number" formControlName="stock" [class.invalid]="productForm.controls.stock.invalid && productForm.controls.stock.touched" />
+                  @if (productForm.controls.stock.invalid && productForm.controls.stock.touched) {
+                    <small class="field-error">Enter available stock (0 or more).</small>
+                  }
+                </label>
+              </div>
+              <label
+                >Category<select formControlName="categoryId" [class.invalid]="productForm.controls.categoryId.invalid && productForm.controls.categoryId.touched">
+                  <option value="">Select category</option>
+                  @for (c of categories; track c.id) {
+                    <option [value]="c.id">{{ c.name }}</option>
+                  }
+                </select>
+                @if (productForm.controls.categoryId.invalid && productForm.controls.categoryId.touched) {
+                  <small class="field-error">Please select a category.</small>
+                }
+              </label
+              ><label>Image URL<input formControlName="imageUrl" placeholder="https://... (or upload a file below)" /></label
+              ><label
+                >Or upload an image<input
+                  type="file"
+                  accept="image/*"
+                  [disabled]="uploadingImage"
+                  (change)="onImageFileSelected($event)"
+                />
+                @if (uploadingImage) {
+                  <small class="muted">Uploading…</small>
+                }
+              </label>
+              @if (productForm.controls.imageUrl.value) {
+                <div class="image-preview">
+                  <img [src]="productForm.controls.imageUrl.value" alt="Product preview" />
+                </div>
+              }
+              <label class="check"
+                ><input type="checkbox" formControlName="active" /> Visible to
+                customers</label
+              >
+              <div class="form-actions">
+                <button [disabled]="uploadingImage">
+                  {{ uploadingImage ? "Uploading image…" : editingId ? "Save changes" : "Add product" }}
+                </button>
+                @if (editingId) {
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="cancelEdit()"
+                  >
+                    Cancel
+                  </button>
+                }
+              </div>
+            </form>
+          </section>
+          <section class="panel">
+            <h2>Catalog ({{ products.length }})</h2>
+            <div class="product-list">
+              @for (product of products; track product.id) {
+                <article>
+                  <div>
+                    <b>{{ product.name }}</b
+                    ><small
+                      >{{ product.price | currency: "INR" }} ·
+                      {{ product.stock }} in stock</small
+                    >
+                  </div>
+                  <span [class.off]="!product.active">{{
+                    product.active ? "Visible" : "Hidden"
+                  }}</span>
+                  <div class="product-actions">
+                    <button (click)="editProduct(product)" title="Edit">
+                      <i class="bi bi-pencil"></i></button
+                    ><button
+                      (click)="toggleVisibility(product)"
+                      [title]="
+                        product.active
+                          ? 'Hide from customers'
+                          : 'Show to customers'
+                      "
+                    >
+                      <i
+                        class="bi {{
+                          product.active ? 'bi-eye-slash' : 'bi-eye'
+                        }}"
+                      ></i></button
+                    ><button
+                      class="delete"
+                      (click)="deleteProduct(product)"
+                      title="Delete"
+                    >
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </article>
+              } @empty {
+                <p>No products added.</p>
+              }
+            </div>
+          </section>
+        </div>
+      } @else if (page === "orders") {
+        <section class="panel">
+          <h2>Live orders</h2>
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of orders; track order.id) {
+                <tr>
+                  <td>
+                    <div class="order-item-thumb">
+                      @if (order.items[0].imageUrl) {
+                        <img [src]="order.items[0].imageUrl" [alt]="order.items[0].productName" loading="lazy" />
+                      } @else {
+                        <i class="bi bi-basket2"></i>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <b>{{ order.orderId }}</b
+                    ><small>{{
+                      order.createdAt?.toDate() | date: "short"
+                    }}</small>
+                  </td>
+                  <td>
+                    {{ order.customerName }}<small>{{ order.mobile }}</small>
+                  </td>
+                  <td>{{ order.items.length }}</td>
+                  <td>{{ order.grandTotal | currency: "INR" }}</td>
+                  <td>
+                    <select
+                      [value]="order.status"
+                      (change)="setStatus(order.id!, $any($event.target).value)"
+                    >
+                      @for (
+                        s of [
+                          "pending",
+                          "confirmed",
+                          "preparing",
+                          "ready",
+                          "delivered",
+                          "cancelled",
+                        ];
+                        track s
+                      ) {
+                        <option [value]="s">{{ s }}</option>
+                      }
+                    </select>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5">No orders yet.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else if (page === "categories") {
+        <div class="two-col">
+          <section class="panel">
+            <h2>{{ editingCategoryId ? "Edit category" : "Add category" }}</h2>
+            <form
+              [formGroup]="categoryForm"
+              (ngSubmit)="saveCategory()"
+              class="admin-form"
+            >
+              <label>Name<input formControlName="name" placeholder="e.g. Rice & Grains" [class.invalid]="categoryForm.controls.name.invalid && categoryForm.controls.name.touched" />
+                @if (categoryForm.controls.name.invalid && categoryForm.controls.name.touched) {
+                  <small class="field-error">Category name is required.</small>
+                }
+              </label
+              ><label
+                >Icon<input formControlName="icon" placeholder="bi-basket (Bootstrap Icons class)" [class.invalid]="categoryForm.controls.icon.invalid && categoryForm.controls.icon.touched" />
+                @if (categoryForm.controls.icon.invalid && categoryForm.controls.icon.touched) {
+                  <small class="field-error">Icon class is required.</small>
+                }
+              </label>
+              <label class="check"
+                ><input type="checkbox" formControlName="active" /> Visible to
+                customers</label
+              >
+              <div class="form-actions">
+                <button>
+                  {{ editingCategoryId ? "Save changes" : "Add category" }}
+                </button>
+                @if (editingCategoryId) {
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="cancelCategoryEdit()"
+                  >
+                    Cancel
+                  </button>
+                }
+              </div>
+            </form>
+          </section>
+          <section class="panel">
+            <h2>Categories ({{ categories.length }})</h2>
+            @for (c of categories; track c.id) {
+              <div class="row-item">
+                <i class="bi {{ c.icon || 'bi-grid' }}"></i><b>{{ c.name }}</b>
+                <span [class.off]="!c.active">{{ c.active ? "Visible" : "Hidden" }}</span>
+                <div class="product-actions">
+                  <button (click)="editCategory(c)" title="Edit">
+                    <i class="bi bi-pencil"></i></button
+                  ><button
+                    (click)="toggleCategory(c)"
+                    [title]="c.active ? 'Hide from customers' : 'Show to customers'"
+                  >
+                    <i class="bi {{ c.active ? 'bi-eye-slash' : 'bi-eye' }}"></i></button
+                  ><button class="delete" (click)="deleteCategory(c)" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p>No categories added.</p>
+            }
+          </section>
+        </div>
+      } @else if (page === "customers") {
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Customers ({{ filteredCustomers.length }})</h2>
+            <input
+              class="search-box"
+              type="search"
+              [(ngModel)]="customerSearch"
+              placeholder="Search name, mobile, or email"
+            />
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Contact</th>
+                <th>Address</th>
+                <th>Joined</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of filteredCustomers; track c.uid) {
+                <tr>
+                  <td><b>{{ c.name }}</b></td>
+                  <td>
+                    {{ c.mobile }}<small>{{ c.email }}</small>
+                  </td>
+                  <td>
+                    <small
+                      >{{ c.houseNumber }} {{ c.street }}{{ c.street ? "," : "" }}
+                      {{ c.village }}{{ c.landmark ? " · " + c.landmark : "" }}</small
+                    >
+                  </td>
+                  <td>{{ c.createdAt?.toDate() | date: "mediumDate" }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">No customers have saved a profile yet.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else if (page === "settings") {
+        <div class="two-col">
+          <section class="panel">
+            <h2>Home banner</h2>
+            <p class="muted">Shown at the top of the storefront home page.</p>
+            <form [formGroup]="bannerForm" (ngSubmit)="saveBanner()" class="admin-form">
+              <label>Eyebrow text<input formControlName="eyebrow" placeholder="EVERYDAY VALUE" /></label
+              ><label>Title<input formControlName="title" placeholder="Quality you trust, prices you'll love." [class.invalid]="bannerForm.controls.title.invalid && bannerForm.controls.title.touched" />
+                @if (bannerForm.controls.title.invalid && bannerForm.controls.title.touched) {
+                  <small class="field-error">Banner title is required.</small>
+                }
+              </label
+              ><label>Subtitle<input formControlName="subtitle" /></label>
+              <div>
+                <label>Button text<input formControlName="buttonText" /></label
+                ><label>Button link<input formControlName="buttonLink" placeholder="/products" /></label>
+              </div>
+              <label>Icon<input formControlName="icon" placeholder="bi-basket2-fill" /></label
+              ><label class="check"
+                ><input type="checkbox" formControlName="active" /> Show banner on home page</label
+              >
+              <div class="form-actions">
+                <button [disabled]="savingBanner">{{ savingBanner ? "Saving…" : "Save banner" }}</button>
+              </div>
+            </form>
+          </section>
+          <section class="panel">
+            <h2>Shop info</h2>
+            <p class="muted">Shown on the About and Contact pages.</p>
+            <form [formGroup]="shopInfoForm" (ngSubmit)="saveShopInfo()" class="admin-form">
+              <label>Shop name<input formControlName="shopName" [class.invalid]="shopInfoForm.controls.shopName.invalid && shopInfoForm.controls.shopName.touched" />
+                @if (shopInfoForm.controls.shopName.invalid && shopInfoForm.controls.shopName.touched) {
+                  <small class="field-error">Shop name is required.</small>
+                }
+              </label
+              ><label>Description<textarea formControlName="description" placeholder="A short line about your shop"></textarea></label
+              ><label>Email<input type="email" formControlName="email" placeholder="shop@example.com" [class.invalid]="shopInfoForm.controls.email.invalid && shopInfoForm.controls.email.touched" />
+                @if (shopInfoForm.controls.email.invalid && shopInfoForm.controls.email.touched) {
+                  <small class="field-error">Enter a valid email address.</small>
+                }
+              </label
+              ><label>Phone<input formControlName="phone" placeholder="10-digit phone number" /></label
+              ><label>Address<textarea formControlName="address" placeholder="Full store address"></textarea></label>
+              <label>Shop photo URL<input formControlName="photoUrl" placeholder="https:// (or upload below)" /></label>
+              <label
+                >Or upload a photo<input
+                  type="file"
+                  accept="image/*"
+                  [disabled]="uploadingShopPhoto"
+                  (change)="onShopPhotoSelected($event)"
+              /></label>
+              @if (uploadingShopPhoto) {
+                <p class="muted"><i class="bi bi-arrow-repeat"></i> Uploading photo — please wait before saving…</p>
+              }
+              @if (shopInfoForm.controls.photoUrl.value) {
+                <div class="image-preview" style="max-width:260px; aspect-ratio:16/9;">
+                  <img [src]="shopInfoForm.controls.photoUrl.value" alt="Shop preview" />
+                </div>
+              }
+              <div class="form-actions">
+                <button [disabled]="savingShopInfo || uploadingShopPhoto">
+                  {{ uploadingShopPhoto ? "Uploading photo…" : savingShopInfo ? "Saving…" : "Save shop info" }}
+                </button>
+              </div>
+            </form>
+          </section>
+          <section class="panel">
+            <h2>{{ editingOfferId ? "Edit offer" : "Add daily offer" }}</h2>
+            <form [formGroup]="offerForm" (ngSubmit)="saveOffer()" class="admin-form">
+              <label>Title<input formControlName="title" placeholder="e.g. 10% off on rice this week" [class.invalid]="offerForm.controls.title.invalid && offerForm.controls.title.touched" />
+                @if (offerForm.controls.title.invalid && offerForm.controls.title.touched) {
+                  <small class="field-error">Offer title is required.</small>
+                }
+              </label
+              ><label>Subtitle<input formControlName="subtitle" /></label>
+              <div>
+                <label>Icon<input formControlName="icon" placeholder="bi-percent" /></label
+                ><label>Display order<input type="number" formControlName="order" /></label>
+              </div>
+              <label class="check"
+                ><input type="checkbox" formControlName="active" /> Visible to customers</label
+              >
+              <div class="form-actions">
+                <button>{{ editingOfferId ? "Save changes" : "Add offer" }}</button>
+                @if (editingOfferId) {
+                  <button type="button" class="secondary" (click)="cancelOfferEdit()">Cancel</button>
+                }
+              </div>
+            </form>
+            <h2 style="margin-top:22px;">Daily offers ({{ offers.length }})</h2>
+            @for (o of offers; track o.id) {
+              <div class="row-item">
+                <i class="bi {{ o.icon || 'bi-percent' }}"></i><b>{{ o.title }}</b>
+                <span [class.off]="!o.active">{{ o.active ? "Visible" : "Hidden" }}</span>
+                <div class="product-actions">
+                  <button (click)="editOffer(o)" title="Edit"><i class="bi bi-pencil"></i></button
+                  ><button class="delete" (click)="deleteOffer(o)" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+            } @empty {
+              <p>No offers added.</p>
+            }
+          </section>
+        </div>
+      } @else if (page === "reports") {
+        <section class="stats">
+          <article>
+            <small>Total revenue</small><b>{{ revenue | currency: "INR" }}</b>
+          </article>
+          <article>
+            <small>Total orders</small><b>{{ orders.length }}</b>
+          </article>
+        </section>
+        <section class="panel">
+          <h2>Reporting</h2>
+          <p>
+            Daily and monthly figures update from your real-time order
+            collection. Delivered orders are used for revenue.
+          </p>
+        </section>
+      } @else {
+        <section class="panel">
+          <h2>{{ page | titlecase }}</h2>
+          <p>
+            This area is ready for the next operational workflow. Product,
+            category, order, and reporting data is already connected to
+            Firestore.
+          </p>
+        </section>
+      }
+    </main>
+  </div>
+}

@@ -1,0 +1,116 @@
+<main class="customer-main">
+  <section class="hero">
+    <p class="eyebrow">Village shopping, made simple</p>
+    <h1>Fresh essentials at your doorstep.</h1>
+    <div class="search">
+      <i class="bi bi-search"></i>
+      <input
+        #term
+        (keyup.enter)="searchProducts(term.value)"
+        placeholder="Search rice, oil, snacks…"
+      />
+      <button (click)="searchProducts(term.value)">Search</button>
+    </div>
+  </section>
+
+  @if (banner.active) {
+    <section class="offer">
+      <div>
+        <small>{{ banner.eyebrow }}</small>
+        <h2>{{ banner.title }}</h2>
+        @if (banner.subtitle) {
+          <p>{{ banner.subtitle }}</p>
+        }
+        <a [routerLink]="banner.buttonLink || '/products'">{{ banner.buttonText || 'Shop now' }} <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <i class="bi {{ banner.icon || 'bi-basket2-fill' }}"></i>
+    </section>
+  }
+
+  @if (offers.length) {
+    <section>
+      <div class="section-title">
+        <h2>Today's offers</h2>
+      </div>
+      <div class="category-row">
+        @for (offer of offers; track offer.id) {
+          <div class="offer-chip">
+            <i class="bi {{ offer.icon || 'bi-percent' }}"></i>
+            <div>
+              <b>{{ offer.title }}</b>
+              @if (offer.subtitle) {
+                <span>{{ offer.subtitle }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <section>
+    <div class="section-title">
+      <h2>Shop by category</h2>
+      <a routerLink="/products">View all</a>
+    </div>
+    <div class="category-row">
+      @if (categoriesLoading) {
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="category skeleton-block"></div>
+        }
+      } @else {
+        @for (category of categories; track category.id) {
+          <a routerLink="/products" [queryParams]="{ category: category.id }" class="category">
+            <i class="bi {{ category.icon || 'bi-grid' }}"></i>
+            <span>{{ category.name }}</span>
+          </a>
+        } @empty {
+          <span class="muted">Categories will appear here once added by the store.</span>
+        }
+      }
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title">
+      <h2>Popular products</h2>
+    </div>
+    <div class="product-grid">
+      @if (productsLoading) {
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <article class="product-card">
+            <div class="product-image skeleton-block"></div>
+            <div>
+              <div class="skeleton-block skeleton-line"></div>
+              <div class="skeleton-block skeleton-line" style="width:60%;"></div>
+            </div>
+          </article>
+        }
+      } @else {
+        @for (product of products; track product.id) {
+          <article class="product-card">
+            <a [routerLink]="['/product', product.id]" class="product-image">
+              @if (product.imageUrl) {
+                <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+              } @else {
+                <i class="bi bi-image"></i>
+              }
+            </a>
+            <div>
+              <small>{{ product.stock > 0 ? 'In stock' : 'Out of stock' }}</small>
+              <h3>{{ product.name }}</h3>
+              <div class="price-row">
+                <strong>{{ product.price | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+                <button [disabled]="product.stock < 1" (click)="add(product)">
+                  <i class="bi bi-plus-lg"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <p class="empty">No products are available yet. The shop is setting up its catalog.</p>
+        }
+      }
+    </div>
+  </section>
+</main>

@@ -1,0 +1,38 @@
+<main class="customer-main narrow">
+  <h1>Sign in</h1>
+  <p class="muted">Sign in to view your profile and order history.</p>
+  <form [formGroup]="loginForm" (ngSubmit)="login()" class="form-card">
+    <label>Email<input formControlName="email" type="email" placeholder="you@example.com"
+        [class.invalid]="loginForm.controls.email.invalid && loginForm.controls.email.touched" />
+      @if (loginForm.controls.email.invalid && loginForm.controls.email.touched) {
+        <small class="field-error">
+          {{ loginForm.controls.email.errors?.['required'] ? 'Email is required.' : 'Enter a valid email address.' }}
+        </small>
+      }
+    </label>
+    <label>Password<input formControlName="password" type="password" placeholder="Your password"
+        [class.invalid]="loginForm.controls.password.invalid && loginForm.controls.password.touched" />
+      @if (loginForm.controls.password.invalid && loginForm.controls.password.touched) {
+        <small class="field-error">Password is required.</small>
+      }
+    </label>
+    <button class="primary-btn" type="submit" [disabled]="loading">
+      {{ loading ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="muted" style="text-align:center; margin: 16px 0 4px;">or</p>
+  <button
+    class="primary-btn"
+    style="width:100%; background:#fff; color:#16221b; border:1px solid #dfe5df; display:flex; align-items:center; justify-content:center; gap:8px;"
+    type="button"
+    [disabled]="googleLoading"
+    (click)="loginWithGoogle()"
+  >
+    <b>G</b> {{ googleLoading ? 'Signing in…' : 'Continue with Google' }}
+  </button>
+
+  <p class="muted" style="margin-top: 14px;">
+    New here? <a routerLink="/register" [queryParams]="{ redirect: redirectTo }">Create an account</a>
+  </p>
+</main>

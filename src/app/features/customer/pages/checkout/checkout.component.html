@@ -1,0 +1,77 @@
+<main class="customer-main narrow">
+  @if (step === 'choose') {
+    <h1>Checkout</h1>
+    <p class="muted">Sign in to auto-fill your saved address, or continue as a guest.</p>
+    <div class="checkout-choice">
+      <button type="button" class="primary-btn" (click)="loginInstead()">
+        <i class="bi bi-box-arrow-in-right"></i> Login / Create account
+      </button>
+      <button type="button" class="secondary-btn" (click)="continueAsGuest()">
+        <i class="bi bi-person"></i> Continue as guest
+      </button>
+    </div>
+  } @else {
+    <h1>Delivery details</h1>
+    <p class="muted">Pay with cash when your order arrives.</p>
+
+    <div class="bill" style="margin-bottom:18px;">
+      <h3 style="margin-top:0;">Order preview</h3>
+      <div class="order-items">
+        @for (item of orderItems; track item.id) {
+          <div class="order-item-card">
+            <div class="order-item-thumb">
+              @if (item.imageUrl) {
+                <img [src]="item.imageUrl" [alt]="item.name" loading="lazy" />
+              } @else {
+                <i class="bi bi-basket2"></i>
+              }
+            </div>
+            <div class="order-item-info">
+              <b>{{ item.name }}</b>
+              <span class="muted">Qty: {{ item.quantity }} × {{ item.price | currency: 'INR' }}</span>
+            </div>
+            <b class="order-item-total">{{ item.price * item.quantity | currency: 'INR' }}</b>
+          </div>
+        }
+      </div>
+      <p><span>Subtotal</span><span>{{ subtotal | currency: 'INR' }}</span></p>
+      <p><span>Delivery</span><span>{{ delivery | currency: 'INR' }}</span></p>
+      <p class="total"><span>Total</span><span>{{ total | currency: 'INR' }}</span></p>
+    </div>
+
+    <form [formGroup]="checkoutForm" (ngSubmit)="submitOrder()" class="form-card">
+      <label>Name<input formControlName="customerName" placeholder="Your full name"
+          [class.invalid]="checkoutForm.controls.customerName.invalid && checkoutForm.controls.customerName.touched" />
+        @if (checkoutForm.controls.customerName.invalid && checkoutForm.controls.customerName.touched) {
+          <small class="field-error">Name is required.</small>
+        }
+      </label>
+      <label>Mobile number<input formControlName="mobile" inputmode="numeric" placeholder="10-digit mobile number"
+          [class.invalid]="checkoutForm.controls.mobile.invalid && checkoutForm.controls.mobile.touched" />
+        @if (checkoutForm.controls.mobile.invalid && checkoutForm.controls.mobile.touched) {
+          <small class="field-error">
+            {{ checkoutForm.controls.mobile.errors?.['required'] ? 'Mobile number is required.' : 'Enter a valid 10-digit number starting with 6–9.' }}
+          </small>
+        }
+      </label>
+      <label>Village<input formControlName="village" placeholder="Village name"
+          [class.invalid]="checkoutForm.controls.village.invalid && checkoutForm.controls.village.touched" />
+        @if (checkoutForm.controls.village.invalid && checkoutForm.controls.village.touched) {
+          <small class="field-error">Village is required.</small>
+        }
+      </label>
+      <label>House number<input formControlName="houseNumber" placeholder="House or flat number"
+          [class.invalid]="checkoutForm.controls.houseNumber.invalid && checkoutForm.controls.houseNumber.touched" />
+        @if (checkoutForm.controls.houseNumber.invalid && checkoutForm.controls.houseNumber.touched) {
+          <small class="field-error">House number is required.</small>
+        }
+      </label>
+      <label>Street<input formControlName="street" placeholder="Street / area (optional)" /></label>
+      <label>Landmark<input formControlName="landmark" placeholder="Nearby landmark (optional)" /></label>
+      <label>Notes<textarea formControlName="notes" placeholder="Any delivery note (optional)"></textarea></label>
+      <button class="primary-btn" type="submit" [disabled]="placing">
+        {{ placing ? 'Placing order…' : 'Place order · ' + (total | currency: 'INR') }}
+      </button>
+    </form>
+  }
+</main>

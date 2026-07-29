@@ -1,0 +1,54 @@
+<main class="customer-main narrow">
+  <h1>Create an account</h1>
+  <p class="muted">Sign up to save your details and track your orders.</p>
+  <form [formGroup]="registerForm" (ngSubmit)="register()" class="form-card">
+    <label>Full name<input formControlName="name" placeholder="Your full name"
+        [class.invalid]="registerForm.controls.name.invalid && registerForm.controls.name.touched" />
+      @if (registerForm.controls.name.invalid && registerForm.controls.name.touched) {
+        <small class="field-error">Full name is required.</small>
+      }
+    </label>
+    <label>Email<input formControlName="email" type="email" placeholder="you@example.com"
+        [class.invalid]="registerForm.controls.email.invalid && registerForm.controls.email.touched" />
+      @if (registerForm.controls.email.invalid && registerForm.controls.email.touched) {
+        <small class="field-error">
+          {{ registerForm.controls.email.errors?.['required'] ? 'Email is required.' : 'Enter a valid email address.' }}
+        </small>
+      }
+    </label>
+    <label>Mobile number<input formControlName="mobile" inputmode="numeric" placeholder="10-digit mobile number"
+        [class.invalid]="registerForm.controls.mobile.invalid && registerForm.controls.mobile.touched" />
+      @if (registerForm.controls.mobile.invalid && registerForm.controls.mobile.touched) {
+        <small class="field-error">
+          {{ registerForm.controls.mobile.errors?.['required'] ? 'Mobile number is required.' : 'Enter a valid 10-digit number starting with 6–9.' }}
+        </small>
+      }
+    </label>
+    <label>Password<input formControlName="password" type="password" placeholder="At least 6 characters"
+        [class.invalid]="registerForm.controls.password.invalid && registerForm.controls.password.touched" />
+      @if (registerForm.controls.password.invalid && registerForm.controls.password.touched) {
+        <small class="field-error">
+          {{ registerForm.controls.password.errors?.['required'] ? 'Password is required.' : 'Password must be at least 6 characters.' }}
+        </small>
+      }
+    </label>
+    <button class="primary-btn" type="submit" [disabled]="loading">
+      {{ loading ? 'Creating account…' : 'Create account' }}
+    </button>
+  </form>
+
+  <p class="muted" style="text-align:center; margin: 16px 0 4px;">or</p>
+  <button
+    class="primary-btn"
+    style="width:100%; background:#fff; color:#16221b; border:1px solid #dfe5df; display:flex; align-items:center; justify-content:center; gap:8px;"
+    type="button"
+    [disabled]="googleLoading"
+    (click)="registerWithGoogle()"
+  >
+    <b>G</b> {{ googleLoading ? 'Signing in…' : 'Continue with Google' }}
+  </button>
+
+  <p class="muted" style="margin-top: 14px;">
+    Already have an account? <a routerLink="/login" [queryParams]="{ redirect: redirectTo }">Sign in</a>
+  </p>
+</main>

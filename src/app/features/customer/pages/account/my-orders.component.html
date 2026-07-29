@@ -1,0 +1,33 @@
+<main class="customer-main narrow">
+  <h1>My orders</h1>
+  <p class="muted">Every order you've placed while signed in.</p>
+
+  @if (loading) {
+    <p class="muted">Loading your orders…</p>
+  } @else if (!orders.length) {
+    <p class="empty">You haven't placed any orders yet.</p>
+  } @else {
+    @for (order of orders; track order.id) {
+      <a [routerLink]="['/order', order.id]" class="tracking order-list-card" style="display:block; text-decoration:none; color:inherit;">
+        <div class="order-list-thumbs">
+          @for (item of order.items.slice(0, 4); track item.productId) {
+            <div class="order-item-thumb">
+              @if (item.imageUrl) {
+                <img [src]="item.imageUrl" [alt]="item.productName" loading="lazy" />
+              } @else {
+                <i class="bi bi-basket2"></i>
+              }
+            </div>
+          }
+          @if (order.items.length > 4) {
+            <div class="order-item-thumb order-item-thumb-more">+{{ order.items.length - 4 }}</div>
+          }
+        </div>
+        <span class="status {{ order.status }}">{{ order.status }}</span>
+        <h3>{{ order.orderId }}</h3>
+        <p class="muted">{{ order.items.length }} item(s) · {{ order.grandTotal | currency: 'INR' }}</p>
+        <p class="muted">Placed {{ order.createdAt?.toDate() | date: 'medium' }}</p>
+      </a>
+    }
+  }
+</main>
