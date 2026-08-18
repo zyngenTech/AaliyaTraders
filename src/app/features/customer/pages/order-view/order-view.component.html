@@ -16,6 +16,12 @@
           <i class="bi bi-x-circle-fill"></i>
           <div>
             <b>This order was cancelled</b>
+            @if (eventFor('cancelled'); as cancelEvent) {
+              <p class="muted">{{ cancelEvent.at.toDate() | date: 'medium' }}</p>
+            }
+            @if (currentNote) {
+              <p class="op-note"><i class="bi bi-chat-left-text-fill"></i> {{ currentNote }}</p>
+            }
             <p class="muted">Contact us from the About page if you weren't expecting this.</p>
           </div>
         </div>
@@ -37,8 +43,13 @@
               </div>
               <div class="op-label">
                 <b>{{ step.label }}</b>
-                @if (i === currentStepIndex) {
+                @if (eventFor(step.status); as event) {
+                  <small class="op-time">{{ event.at.toDate() | date: 'MMM d, h:mm a' }}</small>
+                } @else if (i === currentStepIndex) {
                   <small>Current status</small>
+                }
+                @if (i === currentStepIndex && currentNote) {
+                  <p class="op-note"><i class="bi bi-chat-left-text-fill"></i> {{ currentNote }}</p>
                 }
               </div>
             </div>
@@ -54,7 +65,7 @@
           <div class="order-item-card">
             <div class="order-item-thumb">
               @if (item.imageUrl) {
-                <img [src]="item.imageUrl" [alt]="item.productName" loading="lazy" />
+                <img [src]="item.imageUrl | imgSize: 150" [alt]="item.productName" loading="lazy" decoding="async" />
               } @else {
                 <i class="bi bi-basket2"></i>
               }

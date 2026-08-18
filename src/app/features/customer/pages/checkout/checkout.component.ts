@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { CurrencyPipe } from '@angular/common';
 import { take } from 'rxjs/operators';
+import { ImgSizePipe } from '../../../../shared/img-size.pipe';
 import { CartService } from '../../../../core/services/cart.service';
 import { OrderService } from '../../../../core/services/order.service';
 import { ProductService } from '../../../../core/services/product.service';
@@ -10,10 +11,11 @@ import { UserService } from '../../../../core/services/user.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { CartItem, Order } from '../../../../core/models/models';
+import { discountPercent } from '../../../../core/utils/product.util';
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule, CurrencyPipe],
+  imports: [ReactiveFormsModule, CurrencyPipe, ImgSizePipe],
   templateUrl: './checkout.component.html',
   styleUrls: ['../../store-shared.css'],
 })
@@ -27,13 +29,25 @@ export class CheckoutComponent implements OnInit {
   private auth = inject(AuthService);
   private note = inject(NotificationService);
   readonly cart = inject(CartService);
+  readonly discountPercent = discountPercent;
 
   // 'choose' asks a signed-out visitor whether to log in or continue as a
   // guest before showing the delivery form; signed-in customers and anyone
   // who already picked "guest" this visit skip straight to 'form'.
   step: 'choose' | 'form' = 'form';
   placing = false;
-  private hasExistingProfile = false;
+  hasExistingProfile = false;
+
+  // When a signed-in customer already has a saved address, show it as a
+  // compact read-only summary by default instead of the full form — they
+  // can tap "Change" to edit it. A snapshot is taken once at prefill time
+  // so the summary stays stable even if the (still-bound) form is edited.
+  useSavedAddress = false;
+  savedAddressSnapshot: { customerName: string; mobile: string; village: string; houseNumber: string; street: string; landmark: string } | null = null;
+
+  // Drives the brief checkmark animation shown right after an order is
+  // placed, before we hand off to the full order-status page.
+  orderPlaced = false;
 
   // Set only when arriving via a product's "Buy now" button
   // (?buyNow=<productId>) — checking out this single item never touches
@@ -51,7 +65,8 @@ export class CheckoutComponent implements OnInit {
   }
 
   get delivery(): number {
-    return this.subtotal > 0 ? 30 : 0;
+    if (this.subtotal <= 0) return 0;
+    return this.subtotal > 300 ? 0 : 30;
   }
 
   get total(): number {
@@ -68,15 +83,21 @@ export class CheckoutComponent implements OnInit {
     notes: [''],
   });
 
+  // Remembers a signed-out visitor's "continue as guest" choice across
+  // visits (same browser) so they aren't asked to choose again every time.
+  private static readonly GUEST_CHECKOUT_KEY = 'at_guest_checkout';
+
   ngOnInit(): void {
     const buyNowId = this.route.snapshot.queryParamMap.get('buyNow');
     if (buyNowId) this.loadBuyNowProduct(buyNowId);
 
     const user = this.auth.currentUser;
     if (!user) {
-      // Signed-out visitor reaching checkout for the first time this
-      // session — ask login vs guest before showing the address form.
-      this.step = 'choose';
+      // First time a signed-out visitor reaches checkout, ask login vs
+      // guest. Once they've picked an option before (guest, remembered
+      // below), skip straight to the same address-form screen instead.
+      const alreadyChoseGuest = localStorage.getItem(CheckoutComponent.GUEST_CHECKOUT_KEY) === '1';
+      this.step = alreadyChoseGuest ? 'form' : 'choose';
       return;
     }
     this.prefillFromProfile(user.uid, user.displayName ?? '');
@@ -110,13 +131,36 @@ export class CheckoutComponent implements OnInit {
           street: profile?.street ?? '',
           landmark: profile?.landmark ?? '',
         });
+
+        // Only worth showing as a "saved address" summary if it actually
+        // has the required delivery fields filled in.
+        const hasUsableAddress = !!(profile?.mobile && profile?.village && profile?.houseNumber);
+        if (hasUsableAddress) {
+          this.savedAddressSnapshot = {
+            customerName: profile!.name || displayName,
+            mobile: profile!.mobile,
+            village: profile!.village!,
+            houseNumber: profile!.houseNumber!,
+            street: profile!.street ?? '',
+            landmark: profile!.landmark ?? '',
+          };
+          this.useSavedAddress = true;
+        }
       },
       error: (error) => console.error('[CheckoutComponent] Could not load saved profile:', error),
     });
   }
 
+  // Reveals the full editable form (already prefilled with the same
+  // values) so the customer can change any part of their address.
+  editAddress(): void {
+    console.log('[CheckoutComponent] Editing saved address');
+    this.useSavedAddress = false;
+  }
+
   continueAsGuest(): void {
     console.log('[CheckoutComponent] Continuing checkout as guest');
+    localStorage.setItem(CheckoutComponent.GUEST_CHECKOUT_KEY, '1');
     this.step = 'form';
   }
 
@@ -196,9 +240,10 @@ export class CheckoutComponent implements OnInit {
             // Buy-now never touched the saved cart, so there's nothing to clear.
             if (!this.buyNowItem) this.cart.clear();
             this.note.show(`Order ${order.orderId} placed successfully!`, 'success');
-            // Send the customer straight to the order status / view page
-            // so they immediately see their order id and current status.
-            this.router.navigate(['/order', id]);
+            // Show a brief success animation, then hand off to the full
+            // order status / view page so the customer sees their order id.
+            this.orderPlaced = true;
+            setTimeout(() => this.router.navigate(['/order', id]), 1100);
           }
           // If it failed (id is null), FirestoreHelper has already shown an error toast.
         },

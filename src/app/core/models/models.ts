@@ -1,10 +1,58 @@
 import { Timestamp } from '@angular/fire/firestore';
 export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
 export interface Category { id: string; name: string; icon: string; active: boolean; }
-export interface Product { id: string; name: string; description: string; price: number; categoryId: string; stock: number; imageUrl: string; active: boolean; createdAt?: Timestamp; updatedAt?: Timestamp; }
+export interface ProductSpec { key: string; value: string; }
+
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  // Optional "was" price — shown struck-through with a computed discount %
+  // whenever it's set and higher than the current price. Left unset, the
+  // product card/detail just show the plain price like before.
+  oldPrice?: number;
+  categoryId: string;
+  stock: number;
+  imageUrl: string;
+  active: boolean;
+  // Optional spec sheet shown as a table on the product detail page.
+  specifications?: ProductSpec[];
+  // Cached rating summary, kept in sync by ReviewService whenever a review
+  // is added — avoids re-reading every review just to show a star rating
+  // in a product grid.
+  ratingAvg?: number;
+  ratingCount?: number;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+// A customer's review of a product. Any signed-in customer can leave one —
+// there's no "verified purchase" gating, keeping this lightweight.
+export interface Review {
+  id?: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number; // 1–5
+  comment: string;
+  createdAt?: Timestamp;
+}
+
 export interface CartItem extends Product { quantity: number; }
 export interface OrderItem { productId: string; productName: string; price: number; quantity: number; imageUrl: string; }
-export interface Order { id?: string; orderId: string; userId?: string; customerName: string; mobile: string; houseNumber: string; street: string; landmark: string; village: string; notes?: string; subtotal: number; deliveryCharge: number; grandTotal: number; status: OrderStatus; createdAt?: Timestamp; updatedAt?: Timestamp; items: OrderItem[]; }
+
+// One entry in an order's status history — recorded every time an admin
+// changes the status, so the customer-facing timeline can show a real
+// time/date (and an optional note from the store) per step, not just the
+// current status.
+export interface OrderStatusEvent {
+  status: OrderStatus;
+  at: Timestamp;
+  note?: string;
+}
+
+export interface Order { id?: string; orderId: string; userId?: string; customerName: string; mobile: string; houseNumber: string; street: string; landmark: string; village: string; notes?: string; subtotal: number; deliveryCharge: number; grandTotal: number; status: OrderStatus; statusHistory?: OrderStatusEvent[]; createdAt?: Timestamp; updatedAt?: Timestamp; items: OrderItem[]; }
 export interface AdminUser { uid: string; name: string; email: string; role: 'admin'; }
 
 // Single admin-managed document (fixed id: "shopInfo") with the shop's
@@ -15,6 +63,8 @@ export interface ShopInfo {
   description: string;
   email: string;
   phone: string;
+  whatsapp?: string;
+  instagram?: string;
   address: string;
   photoUrl: string;
   updatedAt?: Timestamp;

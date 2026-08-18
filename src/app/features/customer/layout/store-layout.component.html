@@ -9,9 +9,9 @@
         ><span class="greet-text">Hi, {{ firstName(user) }}</span></a
       >
     } @else {
-      <a routerLink="/login" class="cart-icon"><i class="bi bi-person"></i></a>
+      <a routerLink="/login" class="cart-icon" aria-label="Log in"><i class="bi bi-person"></i></a>
     }
-    <a routerLink="/cart" class="cart-icon">
+    <a routerLink="/cart" class="cart-icon" attr.aria-label="Cart, {{ cart.count }} item(s)">
       <i class="bi bi-cart3"></i><b>{{ cart.count }}</b>
     </a>
   </div>
@@ -19,10 +19,38 @@
 
 <router-outlet />
 
+<footer class="store-footer">
+  <div class="footer-inner">
+    <p class="footer-delivery"><i class="bi bi-truck"></i> Free delivery on orders above ₹300</p>
+
+    @if (shopInfo; as info) {
+      <div class="footer-contact">
+        @if (info.whatsapp) {
+          <a [href]="whatsappLink(info.whatsapp)" target="_blank" rel="noopener" title="Chat on WhatsApp">
+            <i class="bi bi-whatsapp"></i>
+          </a>
+        }
+        @if (info.email) {
+          <a [href]="'mailto:' + info.email" title="Email us">
+            <i class="bi bi-envelope-fill"></i>
+          </a>
+        }
+        @if (info.instagram) {
+          <a [href]="instagramLink(info.instagram)" target="_blank" rel="noopener" title="Follow on Instagram">
+            <i class="bi bi-instagram"></i>
+          </a>
+        }
+      </div>
+    }
+
+    <p class="footer-credit">© {{ currentYear }} AaliyaTraders · Site by ZynGen Technology</p>
+  </div>
+</footer>
+
 <nav class="bottom-nav">
   <a routerLink="/"><i class="bi bi-house"></i>Home</a>
   <a routerLink="/products"><i class="bi bi-grid"></i>Shop</a>
-  <a [routerLink]="(user$ | async) ? '/account/orders' : '/login'"><i class="bi bi-receipt"></i>Orders</a>
-  <a [routerLink]="(user$ | async) ? '/account' : '/login'"><i class="bi bi-person"></i>Account</a>
+  <a routerLink="/account/orders"><i class="bi bi-receipt"></i>Orders</a>
+  <a routerLink="/account"><i class="bi bi-person"></i>Account</a>
   <a routerLink="/about"><i class="bi bi-info-circle"></i>About</a>
 </nav>

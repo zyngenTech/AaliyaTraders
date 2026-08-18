@@ -23,7 +23,7 @@ export class RegisterComponent {
   googleLoading = false;
 
   get redirectTo(): string {
-    return this.route.snapshot.queryParamMap.get('redirect') || '/account';
+    return this.route.snapshot.queryParamMap.get('redirect') || '/';
   }
 
   registerForm = this.fb.nonNullable.group({

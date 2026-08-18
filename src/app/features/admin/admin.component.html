@@ -49,6 +49,13 @@
           ><i class="bi bi-people"></i> Customers</a
         ><a routerLink="/admin/reports" routerLinkActive="active"
           ><i class="bi bi-bar-chart"></i> Reports</a
+        ><a routerLink="/admin/notifications" routerLinkActive="active"
+          ><i class="bi bi-bell"></i> Notifications
+          @if (pending > 0) {
+            <span class="nav-badge">{{ pending }}</span>
+          }</a
+        ><a routerLink="/admin/admins" routerLinkActive="active"
+          ><i class="bi bi-shield-lock"></i> Admins</a
         ><a routerLink="/admin/settings" routerLinkActive="active"><i class="bi bi-gear"></i> Settings</a>
       </nav>
       <button (click)="logout()">
@@ -138,14 +145,18 @@
                   }
                 </label
                 ><label
+                  >Old price (optional)<input type="number" formControlName="oldPrice" placeholder="For showing a discount" />
+                </label>
+              </div>
+              <div>
+                <label
                   >Stock<input type="number" formControlName="stock" [class.invalid]="productForm.controls.stock.invalid && productForm.controls.stock.touched" />
                   @if (productForm.controls.stock.invalid && productForm.controls.stock.touched) {
                     <small class="field-error">Enter available stock (0 or more).</small>
                   }
-                </label>
-              </div>
-              <label
-                >Category<select formControlName="categoryId" [class.invalid]="productForm.controls.categoryId.invalid && productForm.controls.categoryId.touched">
+                </label
+                ><label
+                  >Category<select formControlName="categoryId" [class.invalid]="productForm.controls.categoryId.invalid && productForm.controls.categoryId.touched">
                   <option value="">Select category</option>
                   @for (c of categories; track c.id) {
                     <option [value]="c.id">{{ c.name }}</option>
@@ -154,8 +165,9 @@
                 @if (productForm.controls.categoryId.invalid && productForm.controls.categoryId.touched) {
                   <small class="field-error">Please select a category.</small>
                 }
-              </label
-              ><label>Image URL<input formControlName="imageUrl" placeholder="https://... (or upload a file below)" /></label
+              </label>
+              </div>
+              <label>Image URL<input formControlName="imageUrl" placeholder="https://... (or upload a file below)" /></label
               ><label
                 >Or upload an image<input
                   type="file"
@@ -167,11 +179,34 @@
                   <small class="muted">Uploading…</small>
                 }
               </label>
+              <p class="image-guidance">
+                <i class="bi bi-info-circle"></i> For the best fit on the storefront: a <strong>square (1:1)</strong> photo,
+                at least <strong>1200 × 1200px</strong> so it stays sharp when customers zoom in, under <strong>5 MB</strong>
+                (JPG, PNG, or WebP). A non-square photo will still be accepted but gets cropped to fit the square product
+                card and detail image.
+              </p>
               @if (productForm.controls.imageUrl.value) {
                 <div class="image-preview">
-                  <img [src]="productForm.controls.imageUrl.value" alt="Product preview" />
+                  <img [src]="productForm.controls.imageUrl.value | imgSize: 400" alt="Product preview" decoding="async" />
                 </div>
               }
+
+              <div class="spec-editor" formArrayName="specifications">
+                <label class="spec-editor-label">Specifications (optional)</label>
+                @for (row of specRows.controls; track $index) {
+                  <div class="spec-row" [formGroupName]="$index">
+                    <input formControlName="key" placeholder="e.g. Weight" />
+                    <input formControlName="value" placeholder="e.g. 1 kg" />
+                    <button type="button" (click)="removeSpecRow($index)" title="Remove">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                }
+                <button type="button" class="secondary" (click)="addSpecRow()">
+                  <i class="bi bi-plus-lg"></i> Add spec
+                </button>
+              </div>
+
               <label class="check"
                 ><input type="checkbox" formControlName="active" /> Visible to
                 customers</label
@@ -193,9 +228,26 @@
             </form>
           </section>
           <section class="panel">
-            <h2>Catalog ({{ products.length }})</h2>
+            <div class="panel-head">
+              <h2>Catalog ({{ filteredProducts.length }}{{ productSearch ? ' of ' + products.length : '' }})</h2>
+              <div class="search-box-wrap">
+                <input
+                  class="search-box"
+                  type="text"
+                  [(ngModel)]="productSearch"
+                  [ngModelOptions]="{ standalone: true }"
+                  placeholder="Search name, ID, or category…"
+                  aria-label="Search products by name, ID, or category"
+                />
+                @if (productSearch) {
+                  <button type="button" class="clear-search" (click)="clearProductSearch()" aria-label="Clear search">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                }
+              </div>
+            </div>
             <div class="product-list">
-              @for (product of products; track product.id) {
+              @for (product of filteredProducts; track product.id) {
                 <article>
                   <div>
                     <b>{{ product.name }}</b
@@ -233,14 +285,30 @@
                   </div>
                 </article>
               } @empty {
-                <p>No products added.</p>
+                <p>{{ productSearch ? "No products found." : "No products added." }}</p>
               }
             </div>
           </section>
         </div>
       } @else if (page === "orders") {
         <section class="panel">
-          <h2>Live orders</h2>
+          <div class="panel-head">
+            <h2>Orders ({{ filteredOrders.length }})</h2>
+            <div class="order-filters">
+              <select [(ngModel)]="orderStatusFilter" (ngModelChange)="onOrderFilterChange()">
+                <option value="">All statuses</option>
+                @for (s of ["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"]; track s) {
+                  <option [value]="s">{{ s | titlecase }}</option>
+                }
+              </select>
+              <input
+                class="search-box"
+                [(ngModel)]="orderSearch"
+                (ngModelChange)="onOrderFilterChange()"
+                placeholder="Search order ID, name, or mobile…"
+              />
+            </div>
+          </div>
           <table>
             <thead>
               <tr>
@@ -250,15 +318,16 @@
                 <th>Items</th>
                 <th>Total</th>
                 <th>Status</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
-              @for (order of orders; track order.id) {
+              @for (order of pagedOrders; track order.id) {
                 <tr>
                   <td>
                     <div class="order-item-thumb">
                       @if (order.items[0].imageUrl) {
-                        <img [src]="order.items[0].imageUrl" [alt]="order.items[0].productName" loading="lazy" />
+                        <img [src]="order.items[0].imageUrl | imgSize: 150" [alt]="order.items[0].productName" loading="lazy" decoding="async" />
                       } @else {
                         <i class="bi bi-basket2"></i>
                       }
@@ -295,15 +364,101 @@
                       }
                     </select>
                   </td>
+                  <td>
+                    <button type="button" class="secondary" (click)="viewOrder(order)">View</button>
+                  </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="5">No orders yet.</td>
+                  <td colspan="7">No orders match this filter.</td>
                 </tr>
               }
             </tbody>
           </table>
+          @if (orderPageCount > 1) {
+            <div class="pagination">
+              <button type="button" [disabled]="orderPage <= 1" (click)="orderPage = orderPage - 1">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <span>Page {{ orderPage }} of {{ orderPageCount }}</span>
+              <button type="button" [disabled]="orderPage >= orderPageCount" (click)="orderPage = orderPage + 1">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+          }
         </section>
+
+        @if (viewingOrder; as vo) {
+          <div class="invoice-overlay" (click)="closeOrderView()">
+            <div class="invoice-sheet" (click)="$event.stopPropagation()">
+              <div class="invoice-toolbar no-print">
+                <button type="button" (click)="printInvoice()"><i class="bi bi-printer"></i> Print / Invoice</button>
+                <button type="button" class="secondary" (click)="closeOrderView()"><i class="bi bi-x-lg"></i> Close</button>
+              </div>
+              <div class="invoice-content">
+                <header class="invoice-header">
+                  <div>
+                    <h2>AaliyaTraders</h2>
+                    <p class="muted">Invoice for order {{ vo.orderId }}</p>
+                  </div>
+                  <div class="invoice-meta">
+                    <p><b>Date:</b> {{ vo.createdAt?.toDate() | date: "medium" }}</p>
+                    <p><b>Status:</b> {{ vo.status | titlecase }}</p>
+                  </div>
+                </header>
+                <section class="invoice-customer">
+                  <b>Bill to</b>
+                  <p>{{ vo.customerName }} · {{ vo.mobile }}</p>
+                  <p>{{ vo.houseNumber }}, {{ vo.street }}, {{ vo.village }}</p>
+                  @if (vo.landmark) {
+                    <p class="muted">Landmark: {{ vo.landmark }}</p>
+                  }
+                </section>
+                <table class="invoice-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Qty</th>
+                      <th>Price</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of vo.items; track item.productId) {
+                      <tr>
+                        <td>{{ item.productName }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.price | currency: "INR" }}</td>
+                        <td>{{ item.price * item.quantity | currency: "INR" }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <div class="invoice-totals">
+                  <p><span>Subtotal</span><span>{{ vo.subtotal | currency: "INR" }}</span></p>
+                  <p><span>Delivery</span><span>{{ vo.deliveryCharge | currency: "INR" }}</span></p>
+                  <p class="grand"><span>Grand total</span><span>{{ vo.grandTotal | currency: "INR" }}</span></p>
+                </div>
+                @if (vo.notes) {
+                  <p class="muted">Customer note: {{ vo.notes }}</p>
+                }
+                @if (vo.statusHistory?.length) {
+                  <section class="invoice-timeline no-print">
+                    <b>Status timeline</b>
+                    @for (event of vo.statusHistory; track $index) {
+                      <p class="muted">
+                        {{ event.at.toDate() | date: "medium" }} — {{ event.status | titlecase }}
+                        @if (event.note) {
+                          <em>({{ event.note }})</em>
+                        }
+                      </p>
+                    }
+                  </section>
+                }
+              </div>
+            </div>
+          </div>
+        }
       } @else if (page === "categories") {
         <div class="two-col">
           <section class="panel">
@@ -385,7 +540,10 @@
                 <th>Name</th>
                 <th>Contact</th>
                 <th>Address</th>
+                <th>Orders</th>
+                <th>Spent</th>
                 <th>Joined</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -401,11 +559,16 @@
                       {{ c.village }}{{ c.landmark ? " · " + c.landmark : "" }}</small
                     >
                   </td>
+                  <td>{{ customerOrderCount(c.uid) }}</td>
+                  <td>{{ customerOrderTotal(c.uid) | currency: "INR" : "symbol" : "1.0-0" }}</td>
                   <td>{{ c.createdAt?.toDate() | date: "mediumDate" }}</td>
+                  <td>
+                    <button type="button" class="secondary" (click)="viewCustomerOrders(c)">Orders</button>
+                  </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="4">No customers have saved a profile yet.</td>
+                  <td colspan="7">No customers have saved a profile yet.</td>
                 </tr>
               }
             </tbody>
@@ -453,6 +616,8 @@
                 }
               </label
               ><label>Phone<input formControlName="phone" placeholder="10-digit phone number" /></label
+              ><label>WhatsApp number<input formControlName="whatsapp" placeholder="10-digit number customers can WhatsApp (with country code, e.g. 91XXXXXXXXXX)" /></label
+              ><label>Instagram<input formControlName="instagram" placeholder="Username (without @) or full profile URL" /></label
               ><label>Address<textarea formControlName="address" placeholder="Full store address"></textarea></label>
               <label>Shop photo URL<input formControlName="photoUrl" placeholder="https:// (or upload below)" /></label>
               <label
@@ -462,12 +627,16 @@
                   [disabled]="uploadingShopPhoto"
                   (change)="onShopPhotoSelected($event)"
               /></label>
+              <p class="image-guidance">
+                <i class="bi bi-info-circle"></i> This shows wide on the About page: a <strong>widescreen (16:9)</strong>
+                photo, at least <strong>1200 × 675px</strong>, under <strong>5 MB</strong> (JPG, PNG, or WebP) looks best.
+              </p>
               @if (uploadingShopPhoto) {
                 <p class="muted"><i class="bi bi-arrow-repeat"></i> Uploading photo — please wait before saving…</p>
               }
               @if (shopInfoForm.controls.photoUrl.value) {
                 <div class="image-preview" style="max-width:260px; aspect-ratio:16/9;">
-                  <img [src]="shopInfoForm.controls.photoUrl.value" alt="Shop preview" />
+                  <img [src]="shopInfoForm.controls.photoUrl.value | imgSize: 400" alt="Shop preview" decoding="async" />
                 </div>
               }
               <div class="form-actions">
@@ -520,19 +689,136 @@
       } @else if (page === "reports") {
         <section class="stats">
           <article>
-            <small>Total revenue</small><b>{{ revenue | currency: "INR" }}</b>
+            <i class="bi bi-currency-rupee"></i><small>Total revenue</small><b>{{ revenue | currency: "INR" : "symbol" : "1.0-0" }}</b>
           </article>
           <article>
-            <small>Total orders</small><b>{{ orders.length }}</b>
+            <i class="bi bi-receipt"></i><small>Total orders</small><b>{{ orders.length }}</b>
           </article>
         </section>
+
         <section class="panel">
-          <h2>Reporting</h2>
-          <p>
-            Daily and monthly figures update from your real-time order
-            collection. Delivered orders are used for revenue.
-          </p>
+          <h2>Revenue — last 7 days</h2>
+          <p class="muted">Delivered orders only, grouped by the day they were placed.</p>
+          <div class="bar-chart">
+            @for (day of last7DaysRevenue; track day.label) {
+              <div class="bar-col">
+                <div class="bar" [style.height.%]="(day.amount / maxDailyRevenue) * 100">
+                  @if (day.amount > 0) {
+                    <span class="bar-value">{{ day.amount | currency: "INR" : "symbol" : "1.0-0" }}</span>
+                  }
+                </div>
+                <small>{{ day.label }}</small>
+              </div>
+            }
+          </div>
         </section>
+
+        <div class="two-col">
+          <section class="panel">
+            <h2>Orders by status</h2>
+            <div class="status-bars">
+              @for (s of statusBreakdown; track s.status) {
+                <div class="status-bar-row">
+                  <small>{{ s.status | titlecase }}</small>
+                  <div class="status-bar-track">
+                    <div class="status-bar-fill status-{{ s.status }}" [style.width.%]="orders.length ? (s.count / orders.length) * 100 : 0"></div>
+                  </div>
+                  <b>{{ s.count }}</b>
+                </div>
+              }
+            </div>
+          </section>
+          <section class="panel">
+            <h2>Top-selling products</h2>
+            @if (topProducts.length) {
+              <div class="status-bars">
+                @for (p of topProducts; track p.name) {
+                  <div class="status-bar-row">
+                    <small>{{ p.name }}</small>
+                    <div class="status-bar-track">
+                      <div class="status-bar-fill status-delivered" [style.width.%]="(p.qty / maxTopProductQty) * 100"></div>
+                    </div>
+                    <b>{{ p.qty }}</b>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="muted">No orders yet to rank products by.</p>
+            }
+          </section>
+        </div>
+      } @else if (page === "notifications") {
+        <section class="panel">
+          <h2>Needs attention</h2>
+          <p class="muted">Orders still waiting to be confirmed.</p>
+          <div class="product-list">
+            @for (order of orders; track order.id) {
+              @if (order.status === "pending") {
+                <article class="row-item">
+                  <div class="order-item-thumb">
+                    @if (order.items[0].imageUrl) {
+                      <img [src]="order.items[0].imageUrl | imgSize: 150" [alt]="order.items[0].productName" loading="lazy" decoding="async" />
+                    } @else {
+                      <i class="bi bi-basket2"></i>
+                    }
+                  </div>
+                  <div>
+                    <b>{{ order.orderId }}</b
+                    ><small>{{ order.customerName }} · {{ order.createdAt?.toDate() | date: "short" }}</small>
+                  </div>
+                  <span>{{ order.grandTotal | currency: "INR" }}</span>
+                </article>
+              }
+            } @empty {
+              <p>No orders yet.</p>
+            }
+          </div>
+          @if (pending === 0 && orders.length) {
+            <p class="muted">All caught up — no pending orders right now.</p>
+          }
+        </section>
+      } @else if (page === "admins") {
+        <div class="two-col">
+          <section class="panel">
+            <h2>Grant admin access</h2>
+            <p class="muted">
+              The person must already have an account (ask them to register
+              on the store first, or sign in with Google) — paste their
+              account uid here to give them dashboard access.
+            </p>
+            <form [formGroup]="adminForm" (ngSubmit)="saveAdmin()" class="admin-form">
+              <label
+                >Firebase uid<input formControlName="uid" [class.invalid]="adminForm.controls.uid.invalid && adminForm.controls.uid.touched" />
+              </label>
+              <label
+                >Name<input formControlName="name" [class.invalid]="adminForm.controls.name.invalid && adminForm.controls.name.touched" />
+              </label>
+              <label
+                >Email<input formControlName="email" [class.invalid]="adminForm.controls.email.invalid && adminForm.controls.email.touched" />
+              </label>
+              <button [disabled]="savingAdmin">{{ savingAdmin ? "Saving…" : "Grant access" }}</button>
+            </form>
+          </section>
+          <section class="panel">
+            <h2>Current admins ({{ admins.length }})</h2>
+            <div class="product-list">
+              @for (a of admins; track a.uid) {
+                <article>
+                  <div>
+                    <b>{{ a.name }}</b><small>{{ a.email }}</small>
+                  </div>
+                  <div class="product-actions">
+                    <button class="delete" (click)="removeAdmin(a)" title="Remove access">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </article>
+              } @empty {
+                <p>No admins found yet.</p>
+              }
+            </div>
+          </section>
+        </div>
       } @else {
         <section class="panel">
           <h2>{{ page | titlecase }}</h2>

@@ -2,12 +2,13 @@ import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { OrderService } from '../../../../core/services/order.service';
+import { ImgSizePipe } from '../../../../shared/img-size.pipe';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { ORDER_STEPS, Order } from '../../../../core/models/models';
+import { ORDER_STEPS, Order, OrderStatus } from '../../../../core/models/models';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, ImgSizePipe],
   templateUrl: './order-view.component.html',
   styleUrls: ['../../store-shared.css'],
 })
@@ -28,6 +29,20 @@ export class OrderViewComponent implements OnInit {
   get currentStepIndex(): number {
     if (!this.order) return -1;
     return this.steps.findIndex((s) => s.status === this.order!.status);
+  }
+
+  // The recorded history entry for a given step, if the store has updated
+  // the order to that status at least once — used to show a real date/time
+  // next to each completed step instead of just an icon.
+  eventFor(status: OrderStatus) {
+    return this.order?.statusHistory?.filter((e) => e.status === status).at(-1) ?? null;
+  }
+
+  // Any note the store left on the CURRENT status — shown as a small
+  // "update from the store" line under the active step.
+  get currentNote(): string | null {
+    if (!this.order) return null;
+    return this.eventFor(this.order.status)?.note ?? null;
   }
 
   ngOnInit(): void {

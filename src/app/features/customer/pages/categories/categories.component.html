@@ -1,0 +1,29 @@
+<main class="customer-main">
+  <h1>Shop by category</h1>
+  <p class="muted">Browse everything the shop carries, grouped by category.</p>
+
+  <div class="category-grid">
+    @if (loading) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="category-card skeleton-block"></div>
+      }
+    } @else {
+      @for (category of categories; track category.id; let i = $index) {
+        <a
+          routerLink="/products"
+          [queryParams]="{ category: category.id }"
+          class="category-card"
+          [style.animation-delay.ms]="i * 40"
+        >
+          <div class="category-card-icon">
+            <i class="bi {{ category.icon || 'bi-grid' }}"></i>
+          </div>
+          <b>{{ category.name }}</b>
+          <span>{{ productCount(category.id) }} product{{ productCount(category.id) === 1 ? '' : 's' }}</span>
+        </a>
+      } @empty {
+        <p class="empty">No categories have been added yet.</p>
+      }
+    }
+  </div>
+</main>

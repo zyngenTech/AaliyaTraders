@@ -28,7 +28,15 @@ service cloud.firestore {
     }
 
     match /admins/{userId} {
-      allow read: if signedIn() && request.auth.uid == userId;
+      // Reading your OWN doc (e.g. checking "am I an admin?") only needs
+      // signedIn() + a uid match. But the Admin Management page needs to
+      // LIST every admin, and Firestore only allows a list/collection
+      // query when the rule can be proven for every possible result — a
+      // per-document uid check can't do that, so it silently denies the
+      // whole list() call. admin() (verified via the exists() lookup
+      // above) covers both cases: any confirmed admin can read the full
+      // collection, not just their own entry.
+      allow read: if admin() || (signedIn() && request.auth.uid == userId);
       allow write: if admin();
     }
 
@@ -51,6 +59,16 @@ service cloud.firestore {
     match /offers/{offerId} {
       allow read: if resource.data.active == true || admin();
       allow create, update, delete: if admin();
+    }
+
+    // Product reviews — anyone can read them, any signed-in customer can
+    // leave one for themselves (userId must match their own uid), and
+    // reviews can't be edited or deleted from the app once posted (keeps
+    // this simple — an admin can still moderate directly in the console).
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 }

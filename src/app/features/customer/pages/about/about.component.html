@@ -2,7 +2,7 @@
   <h1>About us</h1>
   @if (shop.photoUrl) {
     <div class="about-photo">
-      <img [src]="shop.photoUrl" [alt]="shop.shopName" />
+      <img [src]="shop.photoUrl | imgSize: 600" [alt]="shop.shopName" decoding="async" />
     </div>
   }
   <h2 style="margin-top:16px;">{{ shop.shopName }}</h2>

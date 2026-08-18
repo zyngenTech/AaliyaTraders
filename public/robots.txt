@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /account/
+Disallow: /checkout
+Disallow: /cart
+Disallow: /order/
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://aaliyatraders.in/sitemap.xml

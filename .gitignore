@@ -3,3 +3,6 @@
 /.angular
 .firebase
 firebase-debug.log
+firestore-debug.log
+/test-results
+/public/sitemap.xml

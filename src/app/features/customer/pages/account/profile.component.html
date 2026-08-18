@@ -3,6 +3,20 @@
 
   @if (loading) {
     <p class="muted">Loading your profile…</p>
+  } @else if (!user) {
+    <section class="profile-card" style="padding: 20px;">
+      <p class="muted" style="margin-top: 0;">Log in to unlock:</p>
+      <ul style="margin: 0 0 18px; padding-left: 20px; line-height: 1.9;">
+        <li>Track your orders and delivery status</li>
+        <li>Save your address for faster checkout next time</li>
+        <li>Reorder your favourites in one tap</li>
+      </ul>
+      <a routerLink="/login" [queryParams]="{ redirect: loginRedirect }" class="primary-btn"
+        style="display:inline-block; text-align:center; text-decoration:none;">Log in</a>
+      <p class="muted" style="margin-top: 12px;">
+        New here? <a routerLink="/register" [queryParams]="{ redirect: loginRedirect }">Create an account</a>
+      </p>
+    </section>
   } @else if (!editing) {
     <section class="profile-card">
       <div class="profile-head">
@@ -69,8 +83,12 @@
     </form>
   }
 
-  <p class="muted" style="margin-top: 14px;">
-    <a routerLink="/account/orders">View my orders</a>
-  </p>
-  <button class="primary-btn" style="margin-top: 10px; background:#69756d;" (click)="logout()">Sign out</button>
+  @if (user) {
+    <a routerLink="/account/orders" class="secondary-btn account-link-btn">
+      <i class="bi bi-receipt"></i> View my orders
+    </a>
+    <button class="secondary-btn account-link-btn signout-btn" (click)="logout()">
+      <i class="bi bi-box-arrow-right"></i> Sign out
+    </button>
+  }
 </main>

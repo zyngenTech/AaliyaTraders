@@ -133,9 +133,18 @@ export class FirestoreHelper {
     console.error('[FirestoreHelper] raw error object:', error);
 
     if (error?.code === 'permission-denied') {
-      sessionStorage.clear();
-      this.router.navigate(['/admin/login']);
-      this.note.show('Your session has expired. Please sign in again.', 'danger');
+      // Only treat this as "your admin session expired" when the failing
+      // request happened INSIDE the admin area. A permission-denied on a
+      // customer-facing read (reviews, products, etc.) is almost always
+      // a Firestore rules issue, not a random shopper's admin session
+      // timing out — redirecting them to /admin/login would be wrong.
+      if (this.router.url.startsWith('/admin')) {
+        sessionStorage.clear();
+        this.router.navigate(['/admin/login']);
+        this.note.show('Your session has expired. Please sign in again.', 'danger');
+      } else {
+        this.note.show('This content could not be loaded right now.', 'danger');
+      }
     } else if (error?.code === 'unavailable') {
       this.note.show('The server is unreachable right now. Please try again.', 'danger');
     } else if (error?.code === 'not-found') {

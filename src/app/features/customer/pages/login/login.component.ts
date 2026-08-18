@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthService, authErrorMessage } from '../../../../core/services/auth.service';
 import { UserService } from '../../../../core/services/user.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 
@@ -25,7 +25,7 @@ export class LoginComponent {
   // Lets other pages (like checkout) send the customer here and get them
   // back to exactly where they left off — e.g. /login?redirect=/checkout.
   get redirectTo(): string {
-    return this.route.snapshot.queryParamMap.get('redirect') || '/account';
+    return this.route.snapshot.queryParamMap.get('redirect') || '/';
   }
 
   loginForm = this.fb.nonNullable.group({
@@ -58,7 +58,7 @@ export class LoginComponent {
         // to the console — here we just show a friendly message.
         console.error('[LoginComponent] Sign-in failed:', error?.code ?? error);
         this.loading = false;
-        this.note.show('Invalid email or password.', 'danger');
+        this.note.show(authErrorMessage(error), 'danger');
       },
     });
   }
@@ -92,7 +92,7 @@ export class LoginComponent {
         console.error('[LoginComponent] Google sign-in failed:', error?.code ?? error);
         this.googleLoading = false;
         if (error?.code !== 'auth/popup-closed-by-user') {
-          this.note.show('Google sign-in failed. Please try again.', 'danger');
+          this.note.show(authErrorMessage(error), 'danger');
         }
       },
     });

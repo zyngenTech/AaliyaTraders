@@ -4,21 +4,24 @@
   "private": true,
   "scripts": {
     "start": "ng serve",
-    "build": "ng build",
+    "generate:sitemap": "node scripts/generate-sitemap.js",
+    "build": "npm run generate:sitemap && ng build",
     "test": "ng test",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test:firestore-rules": "firebase emulators:exec --only firestore \"node scripts/test-firestore-rules.mjs\"",
+    "test:storage-rules": "firebase emulators:exec --only storage \"node scripts/test-storage-rules.mjs\"",
+    "seed:emulator": "firebase emulators:exec --only firestore,auth \"node scripts/seed-emulator.js\""
   },
   "dependencies": {
-    "@angular/animations": "^19.2.0",
-    "@angular/common": "^19.2.0",
-    "@angular/compiler": "^19.2.0",
-    "@angular/core": "^19.2.0",
-    "@angular/fire": "^19.0.0",
-    "@angular/forms": "^19.2.0",
-    "@angular/platform-browser": "^19.2.0",
-    "@angular/platform-browser-dynamic": "^19.2.0",
-    "@angular/router": "^19.2.0",
-    "bootstrap": "^5.3.3",
+    "@angular/animations": "^20.3.28",
+    "@angular/common": "^20.3.28",
+    "@angular/compiler": "^20.3.28",
+    "@angular/core": "^20.3.28",
+    "@angular/fire": "^20.0.1",
+    "@angular/forms": "^20.3.28",
+    "@angular/platform-browser": "^20.3.28",
+    "@angular/platform-browser-dynamic": "^20.3.28",
+    "@angular/router": "^20.3.28",
     "bootstrap-icons": "^1.11.3",
     "firebase": "^11.10.0",
     "rxjs": "~7.8.1",
@@ -26,14 +29,26 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
-    "@angular/build": "^19.2.0",
-    "@angular/cli": "^19.2.0",
-    "@angular/compiler-cli": "^19.2.0",
+    "@angular/build": "^20.3.34",
+    "@angular/cli": "^20.3.34",
+    "@angular/compiler-cli": "^20.3.28",
+    "@firebase/rules-unit-testing": "^5.0.1",
+    "@playwright/test": "^1.62.1",
     "@types/jasmine": "~5.1.0",
     "@types/node": "^22.0.0",
+    "firebase-admin": "^13.10.0",
     "jasmine-core": "~5.6.0",
     "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
     "playwright": "^1.51.0",
-    "typescript": "~5.7.2"
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "@firebase/rules-unit-testing": {
+      "firebase": "$firebase"
+    }
   }
 }

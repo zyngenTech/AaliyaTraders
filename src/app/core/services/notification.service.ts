@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 
 export interface Toast {
   text: string;
-  kind: 'success' | 'danger' | 'info';
+  kind: 'success' | 'danger' | 'info' | 'warning';
 }
 
 @Injectable({ providedIn: 'root' })

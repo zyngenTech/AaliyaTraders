@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
-import { customerGuard } from './core/guards/customer.guard';
 
 export const routes: Routes = [
   {
@@ -17,6 +16,11 @@ export const routes: Routes = [
         path: 'products',
         loadComponent: () =>
           import('./features/customer/pages/products/products.component').then((m) => m.ProductsComponent),
+      },
+      {
+        path: 'categories',
+        loadComponent: () =>
+          import('./features/customer/pages/categories/categories.component').then((m) => m.CategoriesComponent),
       },
       {
         path: 'product/:id',
@@ -54,13 +58,15 @@ export const routes: Routes = [
       },
       {
         path: 'account',
-        canActivate: [customerGuard],
+        // No guard: signed-out visitors land here too and see a
+        // "log in for these benefits" prompt instead of being redirected.
         loadComponent: () =>
           import('./features/customer/pages/account/profile.component').then((m) => m.ProfileComponent),
       },
       {
         path: 'account/orders',
-        canActivate: [customerGuard],
+        // No guard: signed-out visitors see a "no orders — log in" message
+        // instead of being bounced straight to /login.
         loadComponent: () =>
           import('./features/customer/pages/account/my-orders.component').then((m) => m.MyOrdersComponent),
       },

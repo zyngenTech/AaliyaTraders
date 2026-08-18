@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { orderBy, where } from '@angular/fire/firestore';
+import { Timestamp, arrayUnion, orderBy, where } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
 import { FirestoreHelper } from './firestore-helper.service';
 import { Order, OrderStatus } from '../models/models';
@@ -33,7 +33,14 @@ export class OrderService {
     return this.db.create(this.path, order);
   }
 
-  updateStatus(id: string, status: OrderStatus): Observable<boolean> {
-    return this.db.update(this.path, id, { status });
+  // Changes the order's current status AND appends a timestamped entry to
+  // its history, so the customer-facing timeline can show a real time and
+  // date for each step (plus an optional note from the store) rather than
+  // just the current status. Uses a client-side Timestamp.now() instead of
+  // serverTimestamp() because Firestore doesn't allow that sentinel inside
+  // an array element.
+  updateStatus(id: string, status: OrderStatus, note?: string): Observable<boolean> {
+    const event = note ? { status, at: Timestamp.now(), note } : { status, at: Timestamp.now() };
+    return this.db.update(this.path, id, { status, statusHistory: arrayUnion(event) });
   }
 }

@@ -1,29 +1,203 @@
-<main class="customer-main">
-  @if (product; as p) {
+<main class="customer-main detail-page">
+  <a routerLink="/products" class="back-link"><i class="bi bi-arrow-left"></i> Back to shop</a>
+
+  @if (loading) {
     <article class="detail">
-      <div class="detail-image">
-        @if (p.imageUrl) {
-          <img [src]="p.imageUrl" [alt]="p.name" />
-        } @else {
-          <i class="bi bi-image"></i>
-        }
-      </div>
+      <div class="detail-image skeleton-block"></div>
       <div>
-        <small>{{ p.stock }} units available</small>
-        <h1>{{ p.name }}</h1>
-        <h2>{{ p.price | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
-        <p>{{ p.description }}</p>
-        <div class="detail-actions">
-          <button class="primary-btn" (click)="add(p)" [disabled]="p.stock < 1">
-            <i class="bi bi-cart-plus"></i> Add to cart
-          </button>
-          <button class="buy-now-btn" (click)="buyNow(p)" [disabled]="p.stock < 1">
-            <i class="bi bi-lightning-charge-fill"></i> Buy now
-          </button>
-        </div>
+        <div class="skeleton-block skeleton-line" style="width:40%;"></div>
+        <div class="skeleton-block skeleton-line" style="width:80%; height:28px;"></div>
+        <div class="skeleton-block skeleton-line" style="width:30%;"></div>
+        <div class="skeleton-block skeleton-line"></div>
+        <div class="skeleton-block skeleton-line" style="width:60%;"></div>
       </div>
     </article>
   } @else {
-    <p class="empty">Product not found.</p>
+    @if (product; as p) {
+      <article class="detail">
+        <div class="detail-image" (click)="imageOpen = true">
+          @if (p.imageUrl) {
+            <img [src]="p.imageUrl | imgSize: 800" [alt]="p.name" decoding="async" fetchpriority="high" />
+            <span class="zoom-hint"><i class="bi bi-zoom-in"></i> Tap to view</span>
+          } @else {
+            <i class="bi bi-image"></i>
+          }
+        </div>
+        <div>
+          @if (categoryName(p.categoryId)) {
+            <span class="category-badge">{{ categoryName(p.categoryId) }}</span>
+          }
+          <small class="stock-{{ stockState(p.stock) }}">
+            {{ stockLabel(p.stock) }}{{ stockState(p.stock) === 'limited' ? ' — only ' + p.stock + ' left' : '' }}{{ stockState(p.stock) === 'in' ? ' (' + p.stock + ' units available)' : '' }}
+          </small>
+          <h1>{{ p.name }}</h1>
+          @if (p.ratingCount) {
+            <div class="rating-row detail-rating">
+              <i class="bi bi-star-fill"></i>
+              <span>{{ p.ratingAvg | number: '1.1-1' }}</span>
+              <small>({{ p.ratingCount }} review{{ p.ratingCount === 1 ? '' : 's' }})</small>
+            </div>
+          }
+          <div class="price-col detail-price">
+            <h2>{{ p.price | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
+            @if (discountPercent(p) > 0) {
+              <span class="old-price">{{ p.oldPrice | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+              <span class="discount-pill">{{ discountPercent(p) }}% off</span>
+            }
+          </div>
+          <p>{{ p.description }}</p>
+
+          <div class="delivery-strip small-strip">
+            <i class="bi bi-truck"></i>
+            <div>
+              <b>Fast village delivery</b>
+              <span>Cash on delivery · Free above ₹300</span>
+            </div>
+          </div>
+
+          <div class="detail-actions">
+            @if (cartQty(p.id) > 0) {
+              <div class="qty-stepper big-stepper">
+                <button aria-label="Decrease quantity" (click)="decrement(p)"><i class="bi bi-dash"></i></button>
+                <b>{{ cartQty(p.id) }}</b>
+                <button aria-label="Increase quantity" [disabled]="cartQty(p.id) >= p.stock" (click)="increment(p)"><i class="bi bi-plus"></i></button>
+              </div>
+            } @else {
+              <button class="primary-btn" (click)="add(p)" [disabled]="p.stock < 1">
+                <i class="bi bi-cart-plus"></i> Add to cart
+              </button>
+            }
+            <button class="buy-now-btn" (click)="buyNow(p)" [disabled]="p.stock < 1">
+              <i class="bi bi-lightning-charge-fill"></i> Buy now
+            </button>
+          </div>
+        </div>
+      </article>
+
+      @if (p.specifications?.length) {
+        <section>
+          <div class="section-title">
+            <h2><i class="bi bi-list-check"></i> Specifications</h2>
+          </div>
+          <table class="spec-table">
+            <tbody>
+              @for (spec of p.specifications; track spec.key) {
+                <tr>
+                  <th>{{ spec.key }}</th>
+                  <td>{{ spec.value }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      <section class="reviews-section">
+        <div class="section-title">
+          <h2><i class="bi bi-chat-square-text-fill"></i> Ratings & reviews</h2>
+        </div>
+
+        @if (isSignedIn) {
+          <form [formGroup]="reviewForm" (ngSubmit)="submitReview(p)" class="review-form">
+            <div class="star-picker">
+              @for (star of stars; track star) {
+                <button
+                  type="button"
+                  (click)="reviewForm.patchValue({ rating: star })"
+                  [class.filled]="star <= reviewForm.controls.rating.value"
+                >
+                  <i class="bi bi-star-fill"></i>
+                </button>
+              }
+            </div>
+            <textarea formControlName="comment" placeholder="Share what you liked (or didn't) about this product…"></textarea>
+            <button class="primary-btn" type="submit" [disabled]="submittingReview">
+              {{ submittingReview ? 'Posting…' : 'Post review' }}
+            </button>
+          </form>
+        } @else {
+          <p class="muted">
+            <a routerLink="/login">Sign in</a> to leave a review.
+          </p>
+        }
+
+        @if (reviewsLoading) {
+          <p class="muted">Loading reviews…</p>
+        } @else if (reviews.length) {
+          <div class="review-list">
+            @for (review of reviews; track review.id) {
+              <article class="review-card">
+                <div class="review-head">
+                  <b>{{ review.userName }}</b>
+                  <span class="review-stars">
+                    @for (star of stars; track star) {
+                      <i class="bi bi-star-fill" [class.dim]="star > review.rating"></i>
+                    }
+                  </span>
+                </div>
+                <p>{{ review.comment }}</p>
+                @if (review.createdAt) {
+                  <small class="muted">{{ review.createdAt.toDate() | date: 'mediumDate' }}</small>
+                }
+              </article>
+            }
+          </div>
+        } @else {
+          <p class="muted">No reviews yet — be the first to share your experience.</p>
+        }
+      </section>
+
+      @if (related.length) {
+        <section>
+          <div class="section-title">
+            <h2><i class="bi bi-grid-fill"></i> Similar products</h2>
+          </div>
+          <div class="category-row arrivals-row">
+            @for (item of related; track item.id) {
+              <a [routerLink]="['/product', item.id]" class="arrival-card">
+                <div class="product-image">
+                  @if (item.imageUrl) {
+                    <img [src]="item.imageUrl | imgSize: 300" [alt]="item.name" loading="lazy" decoding="async" />
+                  } @else {
+                    <i class="bi bi-image"></i>
+                  }
+                </div>
+                <b>{{ item.name }}</b>
+                <span>{{ item.price | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Sticky mobile action bar so Add/Buy are always within thumb reach. -->
+      <div class="sticky-bar">
+        @if (cartQty(p.id) > 0) {
+          <div class="qty-stepper big-stepper">
+            <button aria-label="Decrease quantity" (click)="decrement(p)"><i class="bi bi-dash"></i></button>
+            <b>{{ cartQty(p.id) }}</b>
+            <button aria-label="Increase quantity" [disabled]="cartQty(p.id) >= p.stock" (click)="increment(p)"><i class="bi bi-plus"></i></button>
+          </div>
+        } @else {
+          <button class="primary-btn" (click)="add(p)" [disabled]="p.stock < 1">
+            <i class="bi bi-cart-plus"></i> Add to cart
+          </button>
+        }
+        <button class="buy-now-btn" (click)="buyNow(p)" [disabled]="p.stock < 1">
+          <i class="bi bi-lightning-charge-fill"></i> Buy now
+        </button>
+      </div>
+
+      @if (imageOpen) {
+        <div class="lightbox" (click)="imageOpen = false">
+          @if (p.imageUrl) {
+            <img [src]="p.imageUrl | imgSize: 1200" [alt]="p.name" decoding="async" />
+          }
+          <button class="lightbox-close" aria-label="Close image" (click)="imageOpen = false"><i class="bi bi-x-lg"></i></button>
+        </div>
+      }
+    } @else {
+      <p class="empty">Product not found.</p>
+    }
   }
 </main>

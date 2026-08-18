@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { SettingsService } from '../../../../core/services/settings.service';
 import { ShopInfo } from '../../../../core/models/models';
+import { ImgSizePipe } from '../../../../shared/img-size.pipe';
 
 const DEFAULT_SHOP_INFO: ShopInfo = {
   shopName: 'AaliyaTraders',
@@ -14,6 +15,7 @@ const DEFAULT_SHOP_INFO: ShopInfo = {
 
 @Component({
   standalone: true,
+  imports: [ImgSizePipe],
   templateUrl: './about.component.html',
   styleUrls: ['../../store-shared.css'],
 })

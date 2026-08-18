@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { User } from '@angular/fire/auth';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -14,6 +14,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 })
 export class ProfileComponent implements OnInit {
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private usersApi = inject(UserService);
@@ -27,6 +28,13 @@ export class ProfileComponent implements OnInit {
   // Flipkart-style profile page: opens in a read-only summary view, and
   // switches to the edit form only when the customer taps "Edit".
   editing = false;
+
+  // If someone was sent here from another guarded page (e.g. /account/orders),
+  // forward that same target through the login link so signing in from here
+  // lands them back on the page they actually wanted, not just /account.
+  get loginRedirect(): string {
+    return this.route.snapshot.queryParamMap.get('redirect') || '/account';
+  }
 
   get initials(): string {
     const name = this.profileForm.controls.name.value || this.user?.email || '';
@@ -51,11 +59,15 @@ export class ProfileComponent implements OnInit {
 
   ngOnInit(): void {
     console.log('[ProfileComponent] Loading account page');
-    // The customer guard already ensures someone is signed in before this
-    // page loads, so authState$ should resolve with a user immediately.
+    // This page has no route guard — signed-out visitors land here too and
+    // see a "log in for these benefits" prompt instead of their profile.
     this.auth.authState$.subscribe((user) => {
       this.user = user;
-      if (user) this.loadProfile(user.uid, user.email ?? '');
+      if (user) {
+        this.loadProfile(user.uid, user.email ?? '');
+      } else {
+        this.loading = false;
+      }
     });
   }
 

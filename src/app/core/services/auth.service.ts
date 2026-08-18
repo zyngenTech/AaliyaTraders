@@ -94,3 +94,29 @@ export class AuthService {
     throw error;
   }
 }
+
+// A wrong password and a blocked API key look identical from inside a
+// .subscribe({ error }) handler unless something maps the Firebase error
+// code to the right words — without this, callers were telling customers
+// "Invalid email or password" for outage-type failures (a misconfigured
+// API key restriction, a network drop, rate limiting) that have nothing to
+// do with what they typed, which sends them off re-typing a password that
+// was never wrong.
+export function authErrorMessage(error: AuthError | null | undefined): string {
+  switch (error?.code) {
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+    case 'auth/invalid-credential':
+    case 'auth/invalid-email':
+      return 'Invalid email or password.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a few minutes and try again.';
+    case 'auth/network-request-failed':
+      return 'Network error. Please check your connection and try again.';
+    default:
+      if (error?.code?.startsWith('auth/requests-from-referer-')) {
+        return "Sign-in isn't available from this site right now. Please try again shortly.";
+      }
+      return 'Sign-in failed. Please try again.';
+  }
+}

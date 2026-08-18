@@ -4,6 +4,12 @@
 
   @if (loading) {
     <p class="muted">Loading your orders…</p>
+  } @else if (!signedIn) {
+    <p class="empty">No orders — you're not logged in.</p>
+    <p class="muted">
+      <a routerLink="/account" [queryParams]="{ redirect: '/account/orders' }">Go to your account</a>
+      to log in and see your order history.
+    </p>
   } @else if (!orders.length) {
     <p class="empty">You haven't placed any orders yet.</p>
   } @else {
@@ -13,7 +19,7 @@
           @for (item of order.items.slice(0, 4); track item.productId) {
             <div class="order-item-thumb">
               @if (item.imageUrl) {
-                <img [src]="item.imageUrl" [alt]="item.productName" loading="lazy" />
+                <img [src]="item.imageUrl | imgSize: 150" [alt]="item.productName" loading="lazy" decoding="async" />
               } @else {
                 <i class="bi bi-basket2"></i>
               }

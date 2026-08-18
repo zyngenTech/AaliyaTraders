@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { RouterLink, Router } from '@angular/router';
-import { CurrencyPipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { CartService } from '../../../../core/services/cart.service';
 import { ProductService } from '../../../../core/services/product.service';
 import { CategoryService } from '../../../../core/services/category.service';
@@ -8,6 +8,9 @@ import { SettingsService } from '../../../../core/services/settings.service';
 import { OfferService } from '../../../../core/services/offer.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { Category, HomeBanner, Offer, Product } from '../../../../core/models/models';
+import { stockLabel, stockState } from '../../../../core/utils/stock.util';
+import { ImgSizePipe } from '../../../../shared/img-size.pipe';
+import { discountPercent } from '../../../../core/utils/product.util';
 
 const DEFAULT_BANNER: HomeBanner = {
   eyebrow: 'EVERYDAY VALUE',
@@ -21,11 +24,15 @@ const DEFAULT_BANNER: HomeBanner = {
 
 @Component({
   standalone: true,
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, DecimalPipe, ImgSizePipe],
   templateUrl: './home.component.html',
   styleUrls: ['../../store-shared.css'],
 })
 export class HomeComponent implements OnInit {
+  readonly stockLabel = stockLabel;
+  readonly stockState = stockState;
+  readonly discountPercent = discountPercent;
+
   private router = inject(Router);
   private productsApi = inject(ProductService);
   private categoriesApi = inject(CategoryService);
@@ -47,12 +54,22 @@ export class HomeComponent implements OnInit {
   productsLoading = true;
   categoriesLoading = true;
 
+  // Quick-search box at the top of the home page. Reuses the existing
+  // ?q= search already supported by the products page — no new search logic.
+  homeSearch = '';
+
   ngOnInit(): void {
     console.log('[HomeComponent] Loading home page');
     this.loadProducts();
     this.loadCategories();
     this.loadBanner();
     this.loadOffers();
+  }
+
+  // "New arrivals" reuses the same product list (already ordered newest
+  // first by the service) — just the first handful of it, no extra call.
+  get newArrivals(): Product[] {
+    return this.products.slice(0, 8);
   }
 
   private loadProducts(): void {
@@ -97,6 +114,34 @@ export class HomeComponent implements OnInit {
     });
   }
 
+  // Sends the customer to the full catalog with their search term applied —
+  // the products page already knows how to filter by ?q=.
+  goSearch(term: string): void {
+    console.log('[HomeComponent] Searching from home page');
+    this.router
+      .navigate(['/products'], { queryParams: { q: term || null } })
+      .catch((error) => console.error('[HomeComponent] Could not open search results', error));
+  }
+
+  // How many of this product are already in the cart — drives whether the
+  // card shows an "Add" button or a quantity stepper.
+  cartQty(productId: string): number {
+    return this.cart.items.find((item) => item.id === productId)?.quantity ?? 0;
+  }
+
+  increment(product: Product): void {
+    console.log('[HomeComponent] Increasing cart quantity');
+    const result = this.cart.add(product);
+    if (result === 'limited') {
+      this.note.show(`Only ${product.stock} ${product.name} in stock.`, 'danger');
+    }
+  }
+
+  decrement(product: Product): void {
+    console.log('[HomeComponent] Decreasing cart quantity');
+    this.cart.change(product.id, -1);
+  }
+
   add(product: Product): void {
     console.log('[HomeComponent] Adding to cart');
     if (product.stock < 1) {
@@ -104,14 +149,11 @@ export class HomeComponent implements OnInit {
       this.note.show('This product is currently out of stock.', 'danger');
       return;
     }
-    this.cart.add(product);
+    const result = this.cart.add(product);
+    if (result === 'limited') {
+      this.note.show(`Only ${product.stock} ${product.name} in stock — you already have the max in your cart.`, 'danger');
+      return;
+    }
     this.note.show(`${product.name} added to cart`, 'success');
-  }
-
-  searchProducts(value: string): void {
-    console.log('[HomeComponent] Searching catalog');
-    this.router
-      .navigate(['/products'], { queryParams: { q: value } })
-      .catch((error) => console.error('[HomeComponent] Could not open search results', error));
   }
 }
